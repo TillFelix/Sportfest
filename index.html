@@ -101,6 +101,17 @@ tr.lead td{background:var(--fb-t)} tr.lead.vbl td{background:var(--vb-t)}
 .detail .ed{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.4rem .2rem .6rem;font-size:.85rem}
 .detail .ed select,.detail .ed input{font:inherit;padding:.3rem .4rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
 .detail .ed button.pri{background:var(--vb);color:#fff;border-color:var(--vb)}
+.me-pick{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-bottom:1rem}
+.me-pick select{font:600 1rem var(--font-body);padding:.55rem .7rem;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);min-width:14rem;max-width:100%}
+.me-next{border-left:6px solid var(--fin);background:var(--fin-t)}
+.me-next .tmbig{font:700 2rem var(--font-head);font-variant-numeric:tabular-nums}
+.me-list .mrow{display:grid;grid-template-columns:4.2rem 1fr auto;gap:.6rem;padding:.5rem .2rem;border-bottom:1px solid var(--line);align-items:baseline}
+.me-list .mrow:last-child{border-bottom:0}
+.me-list .mrow.fin{background:var(--fin-t);border-radius:6px}
+.me-list .mrow .tm{font-variant-numeric:tabular-nums;font-weight:700}
+.me-list .mrow.over{opacity:.65}
+.me-list .mrow.free{color:var(--muted)}
+.me-list .rs{font-variant-numeric:tabular-nums;color:var(--muted);text-align:right}
 .lockb{font:600 .75rem var(--font-body);padding:.3rem .6rem;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);cursor:pointer;white-space:nowrap}
 .lockb:disabled{opacity:.45;cursor:not-allowed}
 .lockb.on{background:var(--fb-t);border-color:var(--fb);color:var(--fg)}
@@ -424,13 +435,13 @@ const clocks=[];
 function nowMin(){const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60;}
 function allItems(){
   const out=[];
-  FS.forEach(g=>out.push({id:g.id,kind:'fb',start:g.start,end:g.end,hall:'Halle 1',label:g.g==='J'?'Fußball Jungs':'Fußball Mädchen',teams:()=>nm(g.a)+' – '+nm(g.b),result:()=>{const r=store.results[g.id];return done(r)?r.a+' : '+r.b:'';}}));
-  F5.forEach(g=>out.push({id:g.id,kind:'fb',start:g.start,end:g.end,hall:'Halle 2',label:'Fußball Jg. 5',teams:()=>g.a+' – '+g.b,result:()=>{const r=store.results[g.id];return done(r)?r.a+' : '+r.b:'';}}));
-  VB.forEach(g=>out.push({id:g.id,kind:'w',start:g.start,end:g.end,hall:g.field===5?'Halle 2':'Halle 1',label:'Völkerball',teams:()=>g.a+' – '+g.b,result:()=>{const r=store.results[g.id];return !r||!r.w?'':r.w==='d'?'Remis':'Sieg '+(r.w==='a'?g.a:g.b);}}));
+  FS.forEach(g=>out.push({id:g.id,kind:'fb',start:g.start,end:g.end,hall:'Halle 1',ps:()=>[g.a,g.b],label:g.g==='J'?'Fußball Jungs':'Fußball Mädchen',teams:()=>nm(g.a)+' – '+nm(g.b),result:()=>{const r=store.results[g.id];return done(r)?r.a+' : '+r.b:'';}}));
+  F5.forEach(g=>out.push({id:g.id,kind:'fb',start:g.start,end:g.end,hall:'Halle 2',ps:()=>[g.a,g.b],label:'Fußball Jg. 5',teams:()=>g.a+' – '+g.b,result:()=>{const r=store.results[g.id];return done(r)?r.a+' : '+r.b:'';}}));
+  VB.forEach(g=>out.push({id:g.id,kind:'w',start:g.start,end:g.end,hall:g.field===5?'Halle 2':'Halle 1',ps:()=>[g.a,g.b],label:'Völkerball',teams:()=>g.a+' – '+g.b,result:()=>{const r=store.results[g.id];return !r||!r.w?'':r.w==='d'?'Remis':'Sieg '+(r.w==='a'?g.a:g.b);}}));
   const c=()=>calc();
-  out.push({id:'fin_vb',kind:'w',start:685,end:695,hall:'Halle 1',label:'Völkerball-Finale',teams:()=>{const f=finals(c());return f.vbA+' – '+f.vbB;},result:()=>{const f=finals(c());return f.vbWinner?'Sieg '+f.vbWinner:'';}});
-  out.push({id:'fin_vb3',kind:'w',start:685,end:695,hall:'Halle 2',label:'Spiel um Platz 3',teams:()=>{const f=finals(c());return f.v3A+' – '+f.v3B;},result:()=>{const f=finals(c());return f.v3Winner?'Sieg '+f.v3Winner:'';}});
-  out.push({id:'fin_fb',kind:'fb',start:700,end:718,hall:'Halle 1',label:'Fußball-Finale',teams:()=>{const f=finals(c());return f.fbA+' – '+f.fbB;},result:()=>{const r=store.results.fin_fb;return done(r)?r.a+' : '+r.b:'';}});
+  out.push({id:'fin_vb',kind:'w',start:685,end:695,hall:'Halle 1',ps:()=>{const f=finals(c());return [f.vbA,f.vbB];},label:'Völkerball-Finale',teams:()=>{const f=finals(c());return f.vbA+' – '+f.vbB;},result:()=>{const f=finals(c());return f.vbWinner?'Sieg '+f.vbWinner:'';}});
+  out.push({id:'fin_vb3',kind:'w',start:685,end:695,hall:'Halle 2',ps:()=>{const f=finals(c());return [f.v3A,f.v3B];},label:'Spiel um Platz 3',teams:()=>{const f=finals(c());return f.v3A+' – '+f.v3B;},result:()=>{const f=finals(c());return f.v3Winner?'Sieg '+f.v3Winner:'';}});
+  out.push({id:'fin_fb',kind:'fb',start:700,end:718,hall:'Halle 1',ps:()=>{const f=finals(c());return [f.fbA];},label:'Fußball-Finale',teams:()=>{const f=finals(c());return f.fbA+' – '+f.fbB;},result:()=>{const r=store.results.fin_fb;return done(r)?r.a+' : '+r.b:'';}});
   out.forEach(i=>{i.ohall=i.hall;i.ostart=i.start;const m=store.moves[i.id];
     if(m&&m.hall&&typeof m.start==='number'){const d=i.end-i.start;i.hall=m.hall;i.start=m.start;i.end=m.start+d;i.moved=true;}});
   return out.sort((x,y)=>x.start-y.start);
@@ -531,8 +542,70 @@ function tabFin(){
   return sec;
 }
 
+function tabMine(){
+  const sec=h('section',{class:'tab',id:'tab-me'});
+  let key='';try{key=localStorage.getItem('sportfest-mein')||'';}catch(e){}
+  const groups=[['Klassen Jahrgang 5',CL5],['Klassen Jahrgang 6',CL6],['Teams Jungs Jahrgang 6',TJ],['Teams Mädchen Jahrgang 6',TM]];
+  const select=h('select',{'aria-label':'Klasse oder Team wählen'});
+  select.append(h('option',{value:''},'Bitte wählen …'));
+  const opts={};
+  groups.forEach(([lab,keys])=>{const og=h('optgroup',{label:lab});keys.forEach(k=>{const o=h('option',{value:k},k);opts[k]=o;og.append(o);});select.append(og);});
+  select.value=key;
+  const out=h('div');
+  const render=()=>{
+    Object.keys(opts).forEach(k=>{opts[k].textContent=(k[0]==='J'||k[0]==='M')?nm(k):'Klasse '+k;});
+    if(!key){out.replaceChildren(h('div',{class:'card'},h('p',{},'Wähle oben deine Klasse oder dein Team. Dann siehst du hier alle Spiele mit Halle und Uhrzeit und das nächste Ereignis.')));return;}
+    const isTeam=key[0]==='J'||key[0]==='M';
+    const label=isTeam?nm(key):'Klasse '+key;
+    const mine=allItems().filter(i=>i.ps().includes(key));
+    const fin=i=>{const r=store.results[i.id];return !!(r&&r.locked);};
+    const rows=mine.map(i=>({start:i.start,item:i}));
+    if(!isTeam){ // spielfreie Völkerball-Runden
+      VBR.forEach((r,ix)=>{const inRound=r.some(g=>g&&g.split('-').includes(key));if(!inRound)rows.push({start:590+ix*8,free:'Runde '+(ix+1)});});
+    }
+    rows.sort((a,b)=>a.start-b.start);
+    const next=rows.find(x=>x.item&&!fin(x.item));
+    const oppOf=i=>{const [a,b]=i.ps();return b===undefined?'':(a===key?b:a);};
+    const nameOf=k=>(k&&(k[0]==='J'||k[0]==='M')&&k.length===2)?nm(k):k;
+    const resOf=i=>{const r=store.results[i.id];if(!r)return 'offen';
+      if(i.kind==='w'){if(!r.w)return 'offen';const [a]=i.ps();const wonA=r.w==='a';return r.w==='d'?'Remis':((wonA?a:i.ps()[1])===key?'Sieg':'Niederlage');}
+      if(!done(r))return 'offen';const [a]=i.ps();const mineScore=a===key?r.a:r.b,oth=a===key?r.b:r.a;return mineScore+' : '+oth;};
+    const cards=[];
+    cards.push(h('h2',{style:'margin:0 0 .6rem'},label));
+    if(next){const i=next.item;
+      cards.push(h('div',{class:'card me-next',style:'margin-bottom:1rem'},h('h3',{},'Nächstes Ereignis'),
+        h('div',{class:'tmbig'},fmt(i.start)+' Uhr'),
+        h('div',{class:'big'},i.hall+' · '+i.label),
+        h('div',{},isTeam||i.ps().length>1?label+' gegen '+nameOf(oppOf(i)):label+' · Finale, falls Sieger'),
+        i.moved?h('div',{class:'note',style:'color:var(--fin);font-weight:600'},'Verlegt (ursprünglich '+i.ohall+', '+fmt(i.ostart)+' Uhr)'):null,
+        store.results[i.id]&&!fin(i)?h('div',{class:'note'},'Läuft gerade, Zwischenstand '+resOf(i)):null));
+    }else{
+      cards.push(h('div',{class:'card',style:'margin-bottom:1rem'},h('p',{},'Alle Spiele von '+label+' sind beendet.')));}
+    const list=h('div',{class:'card me-list'},h('h3',{},'Alle Ereignisse'));
+    rows.forEach(x=>{
+      if(x.free){list.append(h('div',{class:'mrow free'},h('span',{class:'tm'},fmt(x.start)),h('span',{},x.free+': spielfrei'),h('span',{class:'rs'},'')));return;}
+      const i=x.item,o=oppOf(i);
+      list.append(h('div',{class:'mrow'+(i.id.startsWith('fin')?' fin':'')+(fin(i)?' over':'')},
+        h('span',{class:'tm'},fmt(i.start)),
+        h('span',{},i.hall+' · '+i.label+(o?' gegen '+nameOf(o):''),i.moved?h('span',{class:'note',style:'color:var(--fin);font-weight:600'},'  verlegt'):null),
+        h('span',{class:'rs'},resOf(i))));});
+    if(!mine.length&&!rows.length)list.append(h('div',{class:'note'},'Keine Ereignisse gefunden.'));
+    const notes=[];
+    if(key[0]==='6')notes.push('Fußball in Jahrgang 6 spielen klassenübergreifende Teams. Das Team deines Kindes wählst du oben unter "Teams".');
+    if(!isTeam)notes.push('Das Völkerball-Finale (11:25 Uhr) und das Fußball-Finale (11:40 Uhr) erscheinen hier, sobald die Klasse qualifiziert ist.');
+    else notes.push('Der Sieger der Gruppe spielt um 11:40 Uhr im Fußball-Finale mit.');
+    notes.push('Zeiten können sich durch Verlegungen ändern. Diese Seite aktualisiert sich selbst.');
+    cards.push(list,...notes.map(t=>h('div',{class:'note',style:'margin-top:.5rem'},t)));
+    out.replaceChildren(...cards);
+  };
+  select.addEventListener('change',()=>{key=select.value;try{localStorage.setItem('sportfest-mein',key);}catch(e){}render();});
+  bind(render);
+  sec.append(h('div',{class:'me-pick'},h('label',{for:'me-sel',style:'font-weight:600'},'Ich betreue:'),(select.id='me-sel',select)),out);
+  return sec;
+}
+
 // ---------- Aufbau ----------
-const TABS=[['ov','Übersicht',tabOverview],['f6','Fußball Jg. 6',tabFb6],['f5','Fußball Jg. 5',tabFb5],['vb','Völkerball',tabVb],['fin','Finals',tabFin]];
+const TABS=[['ov','Übersicht',tabOverview],['f6','Fußball Jg. 6',tabFb6],['f5','Fußball Jg. 5',tabFb5],['vb','Völkerball',tabVb],['fin','Finals',tabFin],['me','Meine Klasse',tabMine]];
 let current='ov';
 try{const s=localStorage.getItem('sportfest-tab');if(s&&TABS.some(t=>t[0]===s))current=s;}catch(e){}
 function selectTab(k){current=k;try{localStorage.setItem('sportfest-tab',k);}catch(e){}
