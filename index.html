@@ -331,8 +331,8 @@ function tabOverview(){
   const SEL={
     fb6:{hall:'Halle 1',t:'Fußball Jg. 6 · Halle 1',f:i=>i.id.startsWith('f6')},
     fb5:{hall:'Halle 2',t:'Fußball Jg. 5 · Halle 2',f:i=>i.id.startsWith('f5')},
-    vb6:{hall:'Halle 1',t:'Völkerball Sechser-Feld · Halle 1',f:i=>i.id.startsWith('vb')&&i.ohall==='Halle 1'},
-    vb5:{hall:'Halle 2',t:'Völkerball Fünfer-Feld · Halle 2',f:i=>i.id.startsWith('vb')&&i.ohall==='Halle 2'},
+    vb6:{hall:'Halle 1',t:'Völkerball · Halle 1',f:i=>i.id.startsWith('vb')&&i.ohall==='Halle 1'},
+    vb5:{hall:'Halle 2',t:'Völkerball · Halle 2',f:i=>i.id.startsWith('vb')&&i.ohall==='Halle 2'},
     finvb:{hall:'Halle 1',t:'Völkerball-Finale · Halle 1',f:i=>i.id==='fin_vb'},
     fin3:{hall:'Halle 2',t:'Spiel um Platz 3 · Halle 2',f:i=>i.id==='fin_vb3'},
     finfb:{hall:'Halle 1',t:'Fußball-Finale · Halle 1',f:i=>i.id==='fin_fb'}};
@@ -342,8 +342,8 @@ function tabOverview(){
       const go=()=>{selKey=selKey===key?null:key;Object.keys(blocks).forEach(k=>blocks[k].classList.toggle('sel',k===selKey));renderDetail();};
       el.addEventListener('click',go);el.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();go();}});}
     return el;};
-  const lane1=h('div',{class:'lane'},blk(495,567,'Fußball Jg. 6','fb','fb6'),blk(590,678,'Völkerball Sechser-Feld','vb','vb6'),blk(685,695,'VB-Finale','fin','finvb'),blk(700,718,'FB-Finale','fin','finfb'));
-  const lane2=h('div',{class:'lane'},blk(495,555,'Fußball Jg. 5','fb','fb5'),blk(555,570,'frei','idle'),blk(590,678,'Völkerball Fünfer-Feld','vb','vb5'),blk(685,695,'Platz 3','idle','fin3'));
+  const lane1=h('div',{class:'lane'},blk(495,567,'Fußball Jg. 6','fb','fb6'),blk(590,678,'Völkerball Halle 1','vb','vb6'),blk(685,695,'VB-Finale','fin','finvb'),blk(700,718,'FB-Finale','fin','finfb'));
+  const lane2=h('div',{class:'lane'},blk(495,555,'Fußball Jg. 5','fb','fb5'),blk(555,570,'frei','idle'),blk(590,678,'Völkerball Halle 2','vb','vb5'),blk(685,695,'Platz 3','idle','fin3'));
   const axis=h('div',{class:'axis'});
   for(let m=T0;m<=T1;m+=30){const s=h('span',{style:'left:'+pct(m)},fmt(m));axis.append(s);}
   axis.append(h('span',{style:'left:100%;transform:translateX(-100%)'},'12:00'));
@@ -351,8 +351,8 @@ function tabOverview(){
   const nowline=h('div',{class:'nowline',hidden:true});
   const standH={'Halle 1':h('div',{class:'standline h1',hidden:true}),'Halle 2':h('div',{class:'standline h2',hidden:true})};
   const tl=h('div',{class:'tl'},axis,
-    h('div',{class:'row'},h('div',{class:'lab'},'Halle 1',h('small',{},'Sechser')),lane1),
-    h('div',{class:'row'},h('div',{class:'lab'},'Halle 2',h('small',{},'Fünfer')),lane2),
+    h('div',{class:'row'},h('div',{class:'lab'},'Halle 1'),lane1),
+    h('div',{class:'row'},h('div',{class:'lab'},'Halle 2'),lane2),
     mkPause(570,590,'Pause'),mkPause(680,685,''),standH['Halle 1'],standH['Halle 2'],nowline);
   const placeNow=()=>{const n=nowMin();if(n>=T0&&n<=T1){nowline.hidden=false;nowline.style.left='calc(5rem + (100% - 5rem) * '+((n-T0)/(T1-T0)).toFixed(5)+')';}else nowline.hidden=true;};
   placeNow();clocks.push(placeNow);
@@ -365,7 +365,7 @@ function tabOverview(){
   let editId=null;
   const toMin=v=>{const m=/^(\d{1,2}):(\d{2})$/.exec(v||'');return m?(+m[1])*60+(+m[2]):null;};
   function moveEditor(i){
-    const sel=h('select',{'aria-label':'Halle'},h('option',{value:'Halle 1'},'Halle 1 (Sechser)'),h('option',{value:'Halle 2'},'Halle 2 (Fünfer)'));
+    const sel=h('select',{'aria-label':'Halle'},h('option',{value:'Halle 1'},'Halle 1'),h('option',{value:'Halle 2'},'Halle 2'));
     sel.value=i.hall;
     const tin=h('input',{type:'time',value:pad2(Math.floor(i.start/60))+':'+pad2(i.start%60),'aria-label':'Startzeit'});
     const msg=h('span',{class:'note'});
@@ -423,7 +423,7 @@ function nextBar(){
       let last=null;seq.forEach(i=>{if(isDone(i)&&(!last||(store.results[i.id].locked||0)>=(store.results[last.id].locked||0)))last=i;});
       const up=seq.filter((i,ix)=>!isDone(i)&&(!last||ix>seq.indexOf(last)||i.moved));
       const line=i=>h('div',{},h('div',{class:'big'},i.teams()),h('div',{class:'note'},i.label+' · geplant '+fmt(i.start)+' Uhr'+(i.moved?' · verlegt (ursprünglich '+i.ohall+', '+fmt(i.ostart)+')':'')));
-      return h('div',{},h('h3',{},hall+(hall==='Halle 1'?' · Sechser':' · Fünfer')),
+      return h('div',{},h('h3',{},hall),
         up[0]?h('div',{class:'nx'},h('div',{class:'fl'},'Als Nächstes'),line(up[0])):h('div',{class:'note'},'Alle Spiele in dieser Halle sind beendet.'),
         up[1]?h('div',{class:'nx rd'},h('div',{class:'fl'},'Bitte bereit machen'),line(up[1])):null,
         last?h('div',{class:'note'},'Zuletzt beendet: '+last.teams()+'  '+last.result()):null);});
@@ -487,8 +487,8 @@ function tabVb(){
     const f5=VB.find(g=>g.round===i+1&&g.field===5),f6=VB.find(g=>g.round===i+1&&g.field===6);
     return h('div',{class:'round'},h('div',{class:'rt'},'Runde '+(i+1),h('br'),fmt(590+i*8)),
       h('div',{class:'fields'},
-        h('div',{},h('div',{class:'fl'},'Feld Jg. 5'),f5?vbGame(f5):h('div',{class:'note'},'spielfrei')),
-        h('div',{},h('div',{class:'fl'},'Feld Jg. 6'),f6?vbGame(f6):h('div',{class:'note'},'spielfrei'))));});
+        h('div',{},h('div',{class:'fl'},'Halle 1'),f6?vbGame(f6):h('div',{class:'note'},'spielfrei')),
+        h('div',{},h('div',{class:'fl'},'Halle 2'),f5?vbGame(f5):h('div',{class:'note'},'spielfrei'))));});
   sec.append(h('div',{class:'card vb',style:'margin-bottom:1rem'},h('h2',{},'Tabelle Völkerball'),box),
     h('div',{class:'card vb'},h('h2',{},'Spielplan Völkerball'),rounds));
   return sec;
