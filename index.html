@@ -80,6 +80,19 @@ tr.lead td{background:var(--fb-t)} tr.lead.vbl td{background:var(--vb-t)}
 .blk.fb{background:var(--fb-t);border:1px solid var(--fb)} .blk.vb{background:var(--vb-t);border:1px solid var(--vb)}
 .blk.fin{background:var(--fin-t);border:2px solid var(--fin)} .blk.idle{background:var(--idle);border:1px dashed var(--line);color:var(--muted);font-weight:400}
 .pause{position:absolute;top:1.4rem;bottom:0;background:var(--pause);opacity:.85;border-radius:3px;writing-mode:vertical-rl;text-align:center;font-size:.7rem;font-weight:700;display:flex;align-items:center;justify-content:center}
+.blk[role=button]{cursor:pointer;transition:filter .15s}
+.blk[role=button]:hover{filter:brightness(.95)}
+.blk[role=button]:focus-visible,.blk.sel{outline:3px solid var(--fg);outline-offset:1px}
+.standline{position:absolute;top:1.1rem;bottom:0;width:0;border-left:2px dashed var(--vb);z-index:2;pointer-events:none}
+.standline::before{content:"Stand";position:absolute;top:-.95rem;left:50%;transform:translateX(-50%);font-size:.65rem;font-weight:700;color:var(--vb)}
+.detail{margin-top:.9rem;border-top:1px solid var(--line);padding-top:.8rem}
+.detail h3{margin-bottom:.2rem}
+.detail .drow{display:grid;grid-template-columns:4.2rem 1fr auto;gap:.6rem;padding:.4rem .2rem;border-bottom:1px solid var(--line);align-items:baseline}
+.detail .drow:last-child{border-bottom:0}
+.detail .drow.last{background:var(--vb-t);border-radius:6px}
+.detail .tm{font-variant-numeric:tabular-nums;font-weight:700}
+.detail .rs{font-variant-numeric:tabular-nums;color:var(--muted);text-align:right}
+.tl-legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.75rem;color:var(--muted);margin-top:.5rem}
 .nowline{position:absolute;top:1.1rem;bottom:0;width:2px;background:var(--fin);z-index:2}
 .nowline::before{content:"jetzt";position:absolute;top:-.95rem;left:50%;transform:translateX(-50%);font-size:.65rem;font-weight:700;color:var(--fin)}
 .now-item{display:grid;grid-template-columns:5.2rem 1fr auto;gap:.5rem;padding:.45rem 0;border-bottom:1px solid var(--line);align-items:center}
@@ -266,21 +279,55 @@ function tabOverview(){
   const sec=h('section',{class:'tab',id:'tab-ov'});
   // Zeitstrahl
   const pct=m=>((m-T0)/(T1-T0)*100).toFixed(3)+'%';
-  const blk=(s,e,txt,cls)=>h('div',{class:'blk '+cls,style:'left:'+pct(s)+';width:calc('+pct(e)+' - '+pct(s)+')'},txt);
-  const lane1=h('div',{class:'lane'},blk(495,567,'Fußball Jg. 6','fb'),blk(590,678,'Völkerball Sechser-Feld','vb'),blk(685,695,'VB-Finale','fin'),blk(700,718,'FB-Finale','fin'));
-  const lane2=h('div',{class:'lane'},blk(495,555,'Fußball Jg. 5','fb'),blk(555,570,'frei','idle'),blk(590,678,'Völkerball Fünfer-Feld','vb'),blk(685,695,'Platz 3','idle'));
+  let selKey=null;const blocks={};
+  const SEL={
+    fb6:{t:'Fußball Jg. 6 · Halle 1',f:i=>i.id.startsWith('f6')},
+    fb5:{t:'Fußball Jg. 5 · Halle 2',f:i=>i.id.startsWith('f5')},
+    vb6:{t:'Völkerball Sechser-Feld · Halle 1',f:i=>i.id.startsWith('vb')&&i.hall==='Halle 1'},
+    vb5:{t:'Völkerball Fünfer-Feld · Halle 2',f:i=>i.id.startsWith('vb')&&i.hall==='Halle 2'},
+    finvb:{t:'Völkerball-Finale · Halle 1',f:i=>i.id==='fin_vb'},
+    fin3:{t:'Spiel um Platz 3 · Halle 2',f:i=>i.id==='fin_vb3'},
+    finfb:{t:'Fußball-Finale · Halle 1',f:i=>i.id==='fin_fb'}};
+  const blk=(s,e,txt,cls,key)=>{
+    const el=h('div',{class:'blk '+cls,style:'left:'+pct(s)+';width:calc('+pct(e)+' - '+pct(s)+')'},txt);
+    if(key){el.setAttribute('role','button');el.tabIndex=0;el.setAttribute('aria-label',txt+': Details anzeigen');blocks[key]=el;
+      const go=()=>{selKey=selKey===key?null:key;Object.keys(blocks).forEach(k=>blocks[k].classList.toggle('sel',k===selKey));renderDetail();};
+      el.addEventListener('click',go);el.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();go();}});}
+    return el;};
+  const lane1=h('div',{class:'lane'},blk(495,567,'Fußball Jg. 6','fb','fb6'),blk(590,678,'Völkerball Sechser-Feld','vb','vb6'),blk(685,695,'VB-Finale','fin','finvb'),blk(700,718,'FB-Finale','fin','finfb'));
+  const lane2=h('div',{class:'lane'},blk(495,555,'Fußball Jg. 5','fb','fb5'),blk(555,570,'frei','idle'),blk(590,678,'Völkerball Fünfer-Feld','vb','vb5'),blk(685,695,'Platz 3','idle','fin3'));
   const axis=h('div',{class:'axis'});
   for(let m=T0;m<=T1;m+=30){const s=h('span',{style:'left:'+pct(m)},fmt(m));axis.append(s);}
   axis.append(h('span',{style:'left:100%;transform:translateX(-100%)'},'12:00'));
   const mkPause=(s,e,t)=>h('div',{class:'pause',style:'left:calc(5rem + (100% - 5rem) * '+((s-T0)/(T1-T0)).toFixed(5)+');width:calc((100% - 5rem) * '+((e-s)/(T1-T0)).toFixed(5)+')'},t);
   const nowline=h('div',{class:'nowline',hidden:true});
+  const standline=h('div',{class:'standline',hidden:true});
   const tl=h('div',{class:'tl'},axis,
     h('div',{class:'row'},h('div',{class:'lab'},'Halle 1',h('small',{},'Sechser')),lane1),
     h('div',{class:'row'},h('div',{class:'lab'},'Halle 2',h('small',{},'Fünfer')),lane2),
-    mkPause(570,590,'Pause'),mkPause(680,685,''),nowline);
+    mkPause(570,590,'Pause'),mkPause(680,685,''),standline,nowline);
   const placeNow=()=>{const n=nowMin();if(n>=T0&&n<=T1){nowline.hidden=false;nowline.style.left='calc(5rem + (100% - 5rem) * '+((n-T0)/(T1-T0)).toFixed(5)+')';}else nowline.hidden=true;};
   placeNow();clocks.push(placeNow);
+  const isDoneIt=i=>{const r=store.results[i.id];return !!r&&(i.kind==='w'?!!r.w:done(r));};
+  const lastItem=()=>{let last=null;allItems().forEach(i=>{if(isDoneIt(i)&&(!last||(store.results[i.id].ts||0)>=(store.results[last.id].ts||0)))last=i;});return last;};
+  bind(()=>{const l=lastItem();if(!l){standline.hidden=true;return;}
+    standline.hidden=false;standline.style.left='calc(5rem + (100% - 5rem) * '+((l.end-T0)/(T1-T0)).toFixed(5)+')';});
+  const detail=h('div',{class:'detail',hidden:true});
+  function renderDetail(){
+    if(!selKey){detail.hidden=true;detail.replaceChildren();return;}
+    const sel=SEL[selKey];const items=allItems().filter(sel.f);const l=lastItem();
+    detail.hidden=false;
+    detail.replaceChildren(h('h3',{},sel.t),
+      h('div',{class:'note'},items.length?'Spiele von '+fmt(items[0].start)+' bis '+fmt(items[items.length-1].end)+' Uhr':'Keine Spiele.'),
+      ...items.map(i=>{const r=i.result();return h('div',{class:'drow'+(l&&l.id===i.id?' last':'')},
+        h('span',{class:'tm'},fmt(i.start)),
+        h('span',{},i.teams()),
+        h('span',{class:'rs'},r||'offen'));}));
+  }
+  bind(()=>{if(selKey)renderDetail();});
   sec.append(h('div',{class:'card',style:'margin-bottom:1rem'},h('h2',{},'Tagesablauf'),h('div',{class:'scroll'},tl),
+    h('div',{class:'tl-legend'},'Tipp: Auf einen farbigen Block tippen, dann siehst du alle Spiele mit Uhrzeit.',h('span',{},'Blau gestrichelt: Stand der eingetragenen Ergebnisse'),h('span',{},'Orange: aktuelle Uhrzeit')),
+    detail,
     h('div',{class:'note',style:'margin-top:.6rem'},'Pausen: 9:30 bis 9:50 Uhr und 11:20 bis 11:25 Uhr. Siegerehrung gegen 12:00 Uhr.')));
 
   // Stand
