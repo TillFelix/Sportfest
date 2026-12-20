@@ -437,6 +437,7 @@ function buildAll(){
   const nav=document.getElementById('tabs'),main=document.getElementById('main');
   nav.replaceChildren(...TABS.map(([id,label])=>h('button',{id:'btn-'+id,role:'tab',type:'button',onclick:()=>selectTab(id)},label)));
   main.replaceChildren(nextBar(),...TABS.map(([id,,fn])=>fn()));
+  if(canEditNow())main.append(resetCard());
   if(organizerView&&!unlocked)main.prepend(lockCard());
   const m=document.getElementById('mode');
   m.textContent=canEditNow()?'Organisator':'Anzeige';m.className='mode'+(canEditNow()?' org':'');
@@ -445,6 +446,20 @@ function buildAll(){
     h('span',{},'Die Anzeige aktualisiert sich selbst, sobald Ergebnisse eingetragen werden.'));
   showBanner(organizerView&&unlocked&&canWrite===false?'Du hast nur Leserechte. Die Eingabe ist nur für Organisatoren mit Bearbeitungsrecht möglich.':(organizerView&&unlocked&&!db?'Nicht verbunden: Eingaben bleiben nur auf diesem Gerät und gehen beim Neuladen verloren.':''));
   selectTab(current);refresh();
+}
+async function resetAll(){
+  if(!canEditNow())return;
+  if(!confirm('Wirklich ALLE eingetragenen Ergebnisse löschen? Das betrifft Fußball, Völkerball und die Finals.'))return;
+  if(!confirm('Letzte Rückfrage: Alle Ergebnisse sind danach unwiderruflich weg. Jetzt endgültig löschen?'))return;
+  store.results={};refresh();
+  try{ if(db)await db.ref('results').remove(); showBanner('Alle Ergebnisse wurden gelöscht.'); }
+  catch(e){ showBanner('Löschen nicht möglich: '+((e&&e.message)||'Fehler')); }
+}
+function resetCard(){
+  return h('div',{class:'card',style:'margin-top:1rem;border-color:#c0392b'},
+    h('h2',{},'Alles zurücksetzen'),
+    h('p',{style:'margin:.3rem 0 .8rem'},'Löscht alle eingetragenen Ergebnisse. Die Teamnamen bleiben erhalten. Du wirst zweimal gefragt.'),
+    h('button',{type:'button',style:'background:#c0392b;color:#fff;border:0;border-radius:8px;padding:.6rem 1rem;font:inherit;cursor:pointer',onclick:resetAll},'Alle Ergebnisse löschen'));
 }
 function lockCard(){
   const st='font:inherit;padding:.5rem .7rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);min-width:0;flex:1 1 12rem';
