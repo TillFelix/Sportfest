@@ -1,0 +1,246 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[landscape,margin=1.4cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{tikz}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+\definecolor{fb}{HTML}{2E7D32}
+\definecolor{fbl}{HTML}{C8E6C9}
+\definecolor{vb}{HTML}{1565C0}
+\definecolor{vbl}{HTML}{BBDEFB}
+\definecolor{fin}{HTML}{E65100}
+\definecolor{finl}{HTML}{FFE0B2}
+\definecolor{grey}{HTML}{EEEEEE}
+
+\newcommand{\titel}[2]{{\Large\bfseries #1}\hfill{\large #2}\par\vspace{2mm}\hrule\vspace{4mm}}
+\renewcommand{\arraystretch}{1.7}
+
+% Zeit in Minuten ab 8:15 -> x in cm (0.1 cm pro Minute)
+\newcommand{\tx}[2]{\fpeval{(#1*60+#2-495)*0.1}}
+
+\begin{document}
+
+%================ SEITE 1: UEBERSICHT ================
+\titel{Sportfest Jahrgang 5 und 6 -- Tagesübersicht}{Start 8:15 Uhr}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+  \pgfdeclarelayer{bg}\pgfsetlayers{bg,main}
+  % Zeitachse
+  \foreach \h/\m in {8/15,8/45,9/15,9/45,10/15,10/45,11/15,11/45}{
+    \pgfmathsetmacro{\x}{(\h*60+\m-495)*0.1}
+    \begin{pgfonlayer}{bg}\draw[gray!50] (\x,0.2) -- (\x,-5.6);\end{pgfonlayer}
+    \node[above] at (\x,0.2) {\h:\ifnum\m<10 0\fi\m};
+  }
+  \node[above] at (22.5,0.2) {12:00};
+  \begin{pgfonlayer}{bg}\draw[gray!50] (22.5,0.2) -- (22.5,-5.6);\end{pgfonlayer}
+  % Zeilenbeschriftung
+  \node[anchor=east,align=right] at (-0.2,-1.2) {\textbf{Halle 1}\\[-1mm]\scriptsize Sechser};
+  \node[anchor=east,align=right] at (-0.2,-3.9) {\textbf{Halle 2}\\[-1mm]\scriptsize Fünfer};
+
+  % Halle 1
+  \fill[fbl,draw=fb] (0,-0.4) rectangle (\tx{9}{27},-2.0);
+  \node[align=center] at (3.6,-1.2) {Fußball Sechser\\ 12 Spiele à 6 Min.\\ Jungs und Mädchen im Wechsel};
+  \fill[vbl,draw=vb] (\tx{9}{50},-0.4) rectangle (\tx{11}{18},-2.0);
+  \node[align=center] at (15.0,-1.2) {Völkerball Sechser-Feld\\ 9:50 bis 11:18, Runden à 8 Min.\\ (7 Min. Spiel, 1 Min. Wechsel)};
+  \fill[finl,draw=fin,thick] (\tx{11}{25},-0.4) rectangle (\tx{11}{35},-2.0);
+  \node[rotate=90,font=\scriptsize\bfseries] at (\tx{11}{30},-1.2) {VB-Finale};
+  \fill[finl,draw=fin,thick] (\tx{11}{40},-0.4) rectangle (\tx{11}{58},-2.0);
+  \node[rotate=90,font=\scriptsize\bfseries] at (\tx{11}{49},-1.2) {FB-Finale};
+
+  % Halle 2
+  \fill[fbl,draw=fb] (0,-3.1) rectangle (\tx{9}{15},-4.7);
+  \node[align=center] at (3.0,-3.9) {Fußball Fünfer\\ 3 Spiele à 20 Min.};
+  \fill[grey,draw=gray,dashed] (\tx{9}{15},-3.1) rectangle (\tx{9}{30},-4.7);
+  \node[rotate=90,font=\scriptsize] at (\tx{9}{22},-3.9) {frei};
+  % Pausen (beide Hallen)
+  \fill[gray!35,draw=gray] (\tx{9}{30},-0.4) rectangle (\tx{9}{50},-4.7);
+  \node[rotate=90,font=\small\bfseries] at (\tx{9}{40},-2.55) {Pause 9:30--9:50};
+  \fill[gray!35,draw=gray] (\tx{11}{20},-0.4) rectangle (\tx{11}{25},-4.7);
+  \node[rotate=90,font=\scriptsize\bfseries] at (\tx{11}{22.5},-2.55) {Pause};
+  \fill[vbl,draw=vb] (\tx{9}{50},-3.1) rectangle (\tx{11}{18},-4.7);
+  \node[align=center] at (15.0,-3.9) {Völkerball Fünfer-Feld\\ 9:50 bis 11:10, Runden à 8 Min.};
+  \fill[finl!50,draw=fin,dashed] (\tx{11}{25},-3.1) rectangle (\tx{11}{35},-4.7);
+  \node[rotate=90,font=\scriptsize] at (\tx{11}{30},-3.9) {Platz 3 (optional)};
+
+  % Siegerehrung
+  \draw[very thick,fin] (\tx{12}{0},-5.8) -- (\tx{12}{0},0.2);
+\end{tikzpicture}
+\end{center}
+
+\vspace{2mm}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\textcolor{fb}{\rule{3mm}{3mm}} & \textbf{Fußball:} Sechser getrennt nach Jungs und Mädchen mit je 4 klassenübergreifenden Teams, Fünfer als 3 Klassenteams (gemischt). Jeder gegen jeden.\\
+\textcolor{vb}{\rule{3mm}{3mm}} & \textbf{Völkerball:} 7 Klassen (6a bis 6d, 5a bis 5c), alle gegen alle, 21 Spiele auf zwei Feldern.\\
+\textcolor{fin}{\rule{3mm}{3mm}} & \textbf{Finals:} 11:25 Uhr Völkerball (Erster gegen Zweiter), 11:40 Uhr Fußball (Fünfer-Sieger gegen gemischtes Sechser-Team aus Jungs-Sieger und Mädchen-Siegerinnen, 5 gegen 5). Danach Siegerehrung gegen 12:00 Uhr.\\
+\end{tabularx}
+
+\newpage
+%================ SEITE 2: FUSSBALL SECHSER ================
+\titel{Fußball Jahrgang 6 -- Halle 1}{8:15 bis 9:27 Uhr, 6 Min. pro Spiel (5 Min. Spiel + 1 Min. Wechsel), danach Pause bis 9:50 Uhr}
+
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Spielplan (J = Jungs, M = Mädchen im Wechsel)}\\[2mm]
+\begin{tabular}{|c|c|c|c|}
+\hline
+\rowcolor{fbl} \textbf{Zeit} & \textbf{Gruppe} & \textbf{Spiel} & \textbf{Ergebnis}\\ \hline
+8:15 & J & Team 1 -- Team 2 & \hspace{2cm}\\ \hline
+8:21 & M & Team 1 -- Team 2 & \\ \hline
+8:27 & J & Team 3 -- Team 4 & \\ \hline
+8:33 & M & Team 3 -- Team 4 & \\ \hline
+8:39 & J & Team 1 -- Team 3 & \\ \hline
+8:45 & M & Team 1 -- Team 3 & \\ \hline
+8:51 & J & Team 2 -- Team 4 & \\ \hline
+8:57 & M & Team 2 -- Team 4 & \\ \hline
+9:03 & J & Team 1 -- Team 4 & \\ \hline
+9:09 & M & Team 1 -- Team 4 & \\ \hline
+9:15 & J & Team 2 -- Team 3 & \\ \hline
+9:21 & M & Team 2 -- Team 3 & \\ \hline
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Tabelle Jungs}\\[2mm]
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+\rowcolor{fbl} Team & Sp. & S & U & N & Tore / Pkt.\\ \hline
+Team 1 & & & & & \hspace{1.5cm}\\ \hline
+Team 2 & & & & & \\ \hline
+Team 3 & & & & & \\ \hline
+Team 4 & & & & & \\ \hline
+\end{tabular}
+
+\vspace{6mm}
+\textbf{Tabelle Mädchen}\\[2mm]
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+\rowcolor{fbl} Team & Sp. & S & U & N & Tore / Pkt.\\ \hline
+Team 1 & & & & & \hspace{1.5cm}\\ \hline
+Team 2 & & & & & \\ \hline
+Team 3 & & & & & \\ \hline
+Team 4 & & & & & \\ \hline
+\end{tabular}
+
+\vspace{6mm}
+\small Sieg = 3 Punkte, Unentschieden = 1 Punkt. Bei Gleichstand zählen Tordifferenz, dann direkter Vergleich.\\
+Jedes Team besteht aus Jungs bzw. Mädchen aller vier Klassen (6a bis 6d).\\
+\raggedright\textbf{Sieger Jungs:} \underline{\hspace{4cm}}\\[3mm] \textbf{Siegerinnen Mädchen:} \underline{\hspace{4cm}}
+\end{minipage}
+
+\newpage
+%================ SEITE 3: FUSSBALL FUENFER ================
+\titel{Fußball Jahrgang 5 -- Halle 2}{8:15 bis 9:15 Uhr, 20 Min. pro Spiel (19 Min. Spiel + 1 Min. Wechsel)}
+
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Spielplan}\\[2mm]
+\begin{tabular}{|c|c|c|}
+\hline
+\rowcolor{fbl} \textbf{Zeit} & \textbf{Spiel} & \textbf{Ergebnis}\\ \hline
+8:15 & 5a -- 5b & \hspace{2.5cm}\\ \hline
+8:35 & 5a -- 5c & \\ \hline
+8:55 & 5b -- 5c & \\ \hline
+\end{tabular}
+\vspace{6mm}
+
+\small In Halle 2 steht zwischen 9:15 und 9:50 Uhr noch Zeit zur Verfügung (z.\,B. Rückspiele oder längere Spiele).
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Tabelle}\\[2mm]
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+\rowcolor{fbl} Klasse & Sp. & S & U & N & Tore / Pkt.\\ \hline
+5a & & & & & \hspace{1.5cm}\\ \hline
+5b & & & & & \\ \hline
+5c & & & & & \\ \hline
+\end{tabular}
+
+\vspace{6mm}
+\textbf{Sieger Jahrgang 5:} \underline{\hspace{4cm}}
+\end{minipage}
+
+\newpage
+%================ SEITE 4: VOELKERBALL ================
+\titel{Völkerball Jahrgang 5 und 6 -- zwei Felder}{9:50 bis 11:18 Uhr, 8 Min. pro Runde (7 Min. Spiel + 1 Min. Wechsel)}
+
+\begin{minipage}[t]{0.56\textwidth}
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\rowcolor{vbl} \textbf{Rd.} & \textbf{Zeit} & \textbf{Feld Jg. 5} & \textbf{Erg.} & \textbf{Feld Jg. 6} & \textbf{Erg.}\\ \hline
+1 & 9:50 & 6a -- 5a & \hspace{1cm} & 6b -- 6c & \hspace{1cm}\\ \hline
+2 & 9:58 & 5b -- 5c & & 6a -- 6d & \\ \hline
+3 & 10:06 & 6b -- 5a & & 6c -- 6d & \\ \hline
+4 & 10:14 & 6a -- 5b & & 6c -- 5c & \\ \hline
+5 & 10:22 & 5a -- 5c & & 6b -- 6d & \\ \hline
+6 & 10:30 & 6d -- 5b & & 6a -- 6c & \\ \hline
+7 & 10:38 & 6b -- 5c & & 6d -- 5a & \\ \hline
+8 & 10:46 & 6c -- 5b & & 6a -- 6b & \\ \hline
+9 & 10:54 & 5a -- 5b & & 6d -- 5c & \\ \hline
+10 & 11:02 & 6a -- 5c & & 6b -- 5b & \\ \hline
+11 & 11:10 & \textit{frei} & & 6c -- 5a & \\ \hline
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.40\textwidth}
+\textbf{Tabelle (Sieg = 2 Punkte)}\\[2mm]
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\rowcolor{vbl} Klasse & Sp. & S & N & Pkt.\\ \hline
+6a & & & & \hspace{1cm}\\ \hline
+6b & & & & \\ \hline
+6c & & & & \\ \hline
+6d & & & & \\ \hline
+5a & & & & \\ \hline
+5b & & & & \\ \hline
+5c & & & & \\ \hline
+\end{tabular}
+
+\vspace{3mm}
+Jede Klasse spielt 6 Spiele. Bei Gleichstand: direkter Vergleich, dann Entscheidungsspiel (3 Min., je Klasse eine Person im Feld).
+\end{minipage}
+
+\newpage
+%================ SEITE 5: FINALS ================
+\titel{Finals und Siegerehrung}{ab 11:18 Uhr}
+
+\begin{tabularx}{\textwidth}{|c|l|X|}
+\hline
+\rowcolor{grey} \textbf{Zeit} & \textbf{Programmpunkt} & \textbf{Details}\\ \hline
+9:50 -- 11:18 & Völkerball Gruppenphase & 21 Spiele auf zwei Feldern. Davor Pause von 9:30 bis 9:50 Uhr.\\ \hline
+11:18 -- 11:25 & Auswertung (11:20 bis 11:25 Pause) & Tabelle prüfen, beide Finalisten und das gemischte Fußball-Finalteam festlegen, Publikum versammeln\\ \hline
+\rowcolor{finl} 11:25 -- 11:35 & \textbf{Völkerball-Finale} & Erster gegen Zweiter der Tabelle, 10 Minuten. Optional parallel das Spiel um Platz 3 im zweiten Hallenteil.\\ \hline
+11:35 -- 11:40 & Umbau und Pause & Hallenteil für Fußball vorbereiten\\ \hline
+\rowcolor{finl} 11:40 -- ca. 11:58 & \textbf{Fußball-Finale} & Sieger Jahrgang 5 gegen gemischtes Team aus Sieger Jungs und Siegerinnen Mädchen (Jg. 6), 5 gegen 5\\ \hline
+ca. 12:00 & Siegerehrung & Fußball und Völkerball\\ \hline
+\end{tabularx}
+
+\vspace{10mm}
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Völkerball-Finale (11:25 Uhr)}\\[3mm]
+\begin{tabular}{|c|c|c|}
+\hline
+\rowcolor{finl} Klasse & : & Klasse\\ \hline
+\rule{0pt}{8mm}\hspace{3cm} & \hspace{1cm} & \hspace{3cm}\\ \hline
+\end{tabular}
+
+\vspace{3mm}
+\textbf{Sieger:} \underline{\hspace{4cm}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Fußball-Finale (11:40 Uhr)}\\[3mm]
+\begin{tabular}{|c|c|c|}
+\hline
+\rowcolor{finl} Sieger Jg. 5 & : & Gemischtes Team Jg. 6\\ \hline
+\rule{0pt}{8mm}\hspace{3cm} & \hspace{1cm} & \hspace{3cm}\\ \hline
+\end{tabular}
+
+\vspace{3mm}
+\textbf{Sieger:} \underline{\hspace{4cm}}
+\end{minipage}
+
+\end{document}
