@@ -1,3 +1,8 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sportfest live</title>
 <meta name="claude:search" content="Live-Spielplan und Ergebnisse für ein Schul-Sportfest mit Fußball und Völkerball der Jahrgänge 5 und 6. Zeigt Tagesübersicht mit Hallen, Spielpläne, automatisch berechnete Tabellen und die Finals. Der Organisator trägt Tore und Sieger ein, alle anderen sehen den Stand live. Ähnlich wie eine Turnier-Anzeigetafel.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -94,7 +99,11 @@ footer{margin-top:2rem;font-size:.8rem;color:var(--muted);display:flex;flex-wrap
 footer a{color:var(--muted)}
 .tb{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem;align-items:center;font-size:.85rem}
 @media (prefers-reduced-motion:no-preference){.nowline{transition:left .6s}}
+
+[hidden]{display:none!important} body{margin:0}
 </style>
+</head>
+<body>
 
 <div class="wrap">
   <header>
@@ -108,6 +117,10 @@ footer a{color:var(--muted)}
   <footer id="foot"></footer>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
 <script>
 (function(){
 "use strict";
@@ -129,9 +142,7 @@ let db=null, canWrite=null;
 const store={results:{},names:{}};
 const nm=k=>(store.names[k]&&store.names[k].name)||DEFAULT(k);
 const done=r=>r&&r.a!=null&&r.b!=null;
-let organizerView=false,unlocked=false;
-const PW_HASH='1bd88846df585ce6bfc546df9e558f8cf638dffec05f2dab2cb90ce847d566b1';
-try{unlocked=sessionStorage.getItem('sportfest-unlocked')==='1';}catch(e){}
+let organizerView=false,unlocked=false,auth=null;
 
 // ---------- DOM-Helfer ----------
 function h(tag,attrs,...kids){const e=document.createElement(tag);
@@ -151,8 +162,8 @@ async function put(col,id,data){
   if(data==null)delete store[col][id]; else store[col][id]=data;
   refresh();
   if(!db)return;
-  try{ if(data==null)await db.doc(col+'/'+id).delete(); else await db.doc(col+'/'+id).set(data); }
-  catch(e){ if(e&&e.code==='invalid_argument'){canWrite=false;} showBanner('Speichern nicht möglich: '+((e&&e.message)||'Fehler')+(canWrite===false?' Du hast keine Schreibrechte.':''));}
+  try{ const ref=db.ref(col+'/'+id); if(data==null)await ref.remove(); else await ref.set(data); }
+  catch(e){ showBanner('Speichern nicht möglich: '+((e&&e.message)||'Fehler')+' Bist du als Organisator angemeldet?'); }
 }
 function showBanner(t){const b=document.getElementById('banner');b.replaceChildren(t?h('div',{class:'banner'},t):'');}
 
@@ -436,37 +447,39 @@ function buildAll(){
   selectTab(current);refresh();
 }
 function lockCard(){
-  const inp=h('input',{type:'password',id:'pw',autocomplete:'off','aria-label':'Passwort',placeholder:'Passwort',style:'font:inherit;padding:.5rem .7rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);min-width:0;flex:1 1 10rem'});
+  const st='font:inherit;padding:.5rem .7rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);min-width:0;flex:1 1 12rem';
+  const em=h('input',{type:'email',id:'em',autocomplete:'username','aria-label':'E-Mail',placeholder:'E-Mail',style:st});
+  const pw=h('input',{type:'password',id:'pw',autocomplete:'current-password','aria-label':'Passwort',placeholder:'Passwort',style:st});
   const msg=h('div',{class:'note',style:'margin-top:.5rem'});
   const go=async()=>{
-    let ok=false;
-    try{const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('sportfest:'+inp.value));
-      ok=Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('')===PW_HASH;}catch(e){msg.textContent='Passwortprüfung hier nicht möglich.';return;}
-    if(ok){unlocked=true;try{sessionStorage.setItem('sportfest-unlocked','1');}catch(e){}buildAll();}
-    else{msg.textContent='Falsches Passwort.';inp.select();}};
-  inp.addEventListener('keydown',e=>{if(e.key==='Enter')go();});
+    if(!auth){msg.textContent='Firebase ist noch nicht eingerichtet.';return;}
+    try{await auth.signInWithEmailAndPassword(em.value.trim(),pw.value);}
+    catch(e){msg.textContent='Anmeldung fehlgeschlagen. Bitte E-Mail und Passwort prüfen.';pw.select();}};
+  pw.addEventListener('keydown',e=>{if(e.key==='Enter')go();});
   return h('div',{class:'card',style:'margin-bottom:1rem'},h('h2',{},'Organisator-Ansicht'),
-    h('div',{class:'note',style:'margin-bottom:.6rem'},'Zum Eintragen von Ergebnissen bitte das Passwort eingeben. Ohne Passwort ist die Seite nur eine Anzeige.'),
-    h('div',{style:'display:flex;gap:.5rem;flex-wrap:wrap'},inp,h('button',{type:'button',onclick:go,style:'font:600 .95rem var(--font-body);padding:.5rem 1rem;border:0;border-radius:6px;background:var(--accent);color:var(--accent-fg);cursor:pointer'},'Entsperren')),msg);
+    h('div',{class:'note',style:'margin-bottom:.6rem'},'Zum Eintragen von Ergebnissen bitte anmelden. Ohne Anmeldung ist die Seite nur eine Anzeige.'),
+    h('div',{style:'display:flex;gap:.5rem;flex-wrap:wrap'},em,pw,h('button',{type:'button',onclick:go,style:'font:600 .95rem var(--font-body);padding:.5rem 1rem;border:0;border-radius:6px;background:var(--accent);color:var(--accent-fg);cursor:pointer'},'Anmelden')),msg);
 }
 function refresh(){upd.forEach(f=>{try{f();}catch(e){console.error(e);}});}
 window.addEventListener('hashchange',buildAll);
 setInterval(()=>{clocks.forEach(f=>f());},20000);
 
-// ---------- Start: zuerst sichtbar, dann live ----------
+// ---------- Start: zuerst sichtbar, dann live (Firebase Realtime Database) ----------
 buildAll();
-(async()=>{
+(function(){
   const setStatus=(live,t)=>{const s=document.getElementById('status');s.classList.toggle('live',live);document.getElementById('statustxt').textContent=t;};
-  try{const user=await claude.use('user');if(user){const c=await user.can('data.write');canWrite=c;if(canWrite===false||canWrite===true)buildAll();}}catch(e){}
-  try{db=await claude.use('db');}catch(e){db=null;}
-  if(!db){setStatus(false,'Offline-Ansicht');buildAll();return;}
+  const cfg=window.FIREBASE_CONFIG;
+  if(!window.firebase||!cfg||!cfg.apiKey||String(cfg.apiKey).indexOf('HIER')===0){
+    setStatus(false,'Nicht eingerichtet');showBanner('Firebase ist noch nicht eingerichtet. Die Konfiguration kommt in die Datei firebase-config.js (siehe SETUP.md).');return;}
+  firebase.initializeApp(cfg);db=firebase.database();auth=firebase.auth();
+  auth.onAuthStateChanged(u=>{unlocked=!!u;canWrite=u?true:null;buildAll();});
   const timer=setTimeout(()=>setStatus(false,'Verbindung langsam, Stand evtl. nicht aktuell'),10000);
   const onErr=e=>{clearTimeout(timer);setStatus(false,'Keine Verbindung ('+((e&&e.code)||'Fehler')+')');};
-  const sub=(col)=>db.collection(col).onSnapshot(snap=>{
-    const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});store[col]=o;
-    if(!snap.metadata.fromCache){clearTimeout(timer);setStatus(true,'Live');}
-    refresh();},onErr);
-  sub('results');sub('names');
+  ['results','names'].forEach(col=>db.ref(col).on('value',snap=>{
+    store[col]=snap.val()||{};clearTimeout(timer);setStatus(true,'Live');refresh();},onErr));
 })();
 })();
 </script>
+
+</body>
+</html>
