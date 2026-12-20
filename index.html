@@ -83,8 +83,9 @@ tr.lead td{background:var(--fb-t)} tr.lead.vbl td{background:var(--vb-t)}
 .blk[role=button]{cursor:pointer;transition:filter .15s}
 .blk[role=button]:hover{filter:brightness(.95)}
 .blk[role=button]:focus-visible,.blk.sel{outline:3px solid var(--fg);outline-offset:1px}
-.standline{position:absolute;top:1.1rem;bottom:0;width:0;border-left:2px dashed var(--vb);z-index:2;pointer-events:none}
-.standline::before{content:"Stand";position:absolute;top:-.95rem;left:50%;transform:translateX(-50%);font-size:.65rem;font-weight:700;color:var(--vb)}
+.standline{position:absolute;height:4.2rem;width:0;border-left:2px dashed var(--vb);z-index:2;pointer-events:none}
+.standline.h1{top:1.4rem}.standline.h2{top:6.1rem}
+.standline::before{content:"Stand";position:absolute;top:.15rem;left:3px;font-size:.62rem;font-weight:700;color:var(--vb);background:var(--surface);padding:0 .2rem;border-radius:3px;line-height:1.1}
 .detail{margin-top:.9rem;border-top:1px solid var(--line);padding-top:.8rem}
 .detail h3{margin-bottom:.2rem}
 .detail .drow{display:grid;grid-template-columns:4.2rem 1fr auto;gap:.6rem;padding:.4rem .2rem;border-bottom:1px solid var(--line);align-items:baseline}
@@ -301,21 +302,22 @@ function tabOverview(){
   axis.append(h('span',{style:'left:100%;transform:translateX(-100%)'},'12:00'));
   const mkPause=(s,e,t)=>h('div',{class:'pause',style:'left:calc(5rem + (100% - 5rem) * '+((s-T0)/(T1-T0)).toFixed(5)+');width:calc((100% - 5rem) * '+((e-s)/(T1-T0)).toFixed(5)+')'},t);
   const nowline=h('div',{class:'nowline',hidden:true});
-  const standline=h('div',{class:'standline',hidden:true});
+  const standH={'Halle 1':h('div',{class:'standline h1',hidden:true}),'Halle 2':h('div',{class:'standline h2',hidden:true})};
   const tl=h('div',{class:'tl'},axis,
     h('div',{class:'row'},h('div',{class:'lab'},'Halle 1',h('small',{},'Sechser')),lane1),
     h('div',{class:'row'},h('div',{class:'lab'},'Halle 2',h('small',{},'Fünfer')),lane2),
-    mkPause(570,590,'Pause'),mkPause(680,685,''),standline,nowline);
+    mkPause(570,590,'Pause'),mkPause(680,685,''),standH['Halle 1'],standH['Halle 2'],nowline);
   const placeNow=()=>{const n=nowMin();if(n>=T0&&n<=T1){nowline.hidden=false;nowline.style.left='calc(5rem + (100% - 5rem) * '+((n-T0)/(T1-T0)).toFixed(5)+')';}else nowline.hidden=true;};
   placeNow();clocks.push(placeNow);
   const isDoneIt=i=>{const r=store.results[i.id];return !!r&&(i.kind==='w'?!!r.w:done(r));};
-  const lastItem=()=>{let last=null;allItems().forEach(i=>{if(isDoneIt(i)&&(!last||(store.results[i.id].ts||0)>=(store.results[last.id].ts||0)))last=i;});return last;};
-  bind(()=>{const l=lastItem();if(!l){standline.hidden=true;return;}
-    standline.hidden=false;standline.style.left='calc(5rem + (100% - 5rem) * '+((l.end-T0)/(T1-T0)).toFixed(5)+')';});
+  const lastItem=(hall)=>{let last=null;allItems().forEach(i=>{if((!hall||i.hall===hall)&&isDoneIt(i)&&(!last||(store.results[i.id].ts||0)>=(store.results[last.id].ts||0)))last=i;});return last;};
+  bind(()=>{['Halle 1','Halle 2'].forEach(hl=>{const l=lastItem(hl),el=standH[hl];
+    if(!l){el.hidden=true;return;}
+    el.hidden=false;el.style.left='calc(5rem + (100% - 5rem) * '+((l.end-T0)/(T1-T0)).toFixed(5)+')';});});
   const detail=h('div',{class:'detail',hidden:true});
   function renderDetail(){
     if(!selKey){detail.hidden=true;detail.replaceChildren();return;}
-    const sel=SEL[selKey];const items=allItems().filter(sel.f);const l=lastItem();
+    const sel=SEL[selKey];const items=allItems().filter(sel.f);const l=lastItem(items.length?items[0].hall:null);
     detail.hidden=false;
     detail.replaceChildren(h('h3',{},sel.t),
       h('div',{class:'note'},items.length?'Spiele von '+fmt(items[0].start)+' bis '+fmt(items[items.length-1].end)+' Uhr':'Keine Spiele.'),
@@ -326,7 +328,7 @@ function tabOverview(){
   }
   bind(()=>{if(selKey)renderDetail();});
   sec.append(h('div',{class:'card',style:'margin-bottom:1rem'},h('h2',{},'Tagesablauf'),h('div',{class:'scroll'},tl),
-    h('div',{class:'tl-legend'},'Tipp: Auf einen farbigen Block tippen, dann siehst du alle Spiele mit Uhrzeit.',h('span',{},'Blau gestrichelt: Stand der eingetragenen Ergebnisse'),h('span',{},'Orange: aktuelle Uhrzeit')),
+    h('div',{class:'tl-legend'},'Tipp: Auf einen farbigen Block tippen, dann siehst du alle Spiele mit Uhrzeit.',h('span',{},'Blau gestrichelt: Stand der eingetragenen Ergebnisse, je Halle einzeln'),h('span',{},'Orange: aktuelle Uhrzeit')),
     detail,
     h('div',{class:'note',style:'margin-top:.6rem'},'Pausen: 9:30 bis 9:50 Uhr und 11:20 bis 11:25 Uhr. Siegerehrung gegen 12:00 Uhr.')));
 
