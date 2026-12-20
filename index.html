@@ -91,6 +91,12 @@ tr.lead td{background:var(--fb-t)} tr.lead.vbl td{background:var(--vb-t)}
 .detail .drow{display:grid;grid-template-columns:4.2rem 1fr auto;gap:.6rem;padding:.4rem .2rem;border-bottom:1px solid var(--line);align-items:baseline}
 .detail .drow:last-child{border-bottom:0}
 .detail .drow.last{background:var(--vb-t);border-radius:6px}
+.detail .mv{display:inline-block;margin-left:.4rem;font-size:.7rem;font-weight:700;color:var(--fin);border:1px solid var(--fin);border-radius:99px;padding:0 .4rem}
+.detail .rs button,.detail .ed button{font:600 .75rem var(--font-body);padding:.2rem .55rem;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);cursor:pointer;margin-left:.4rem}
+.detail .ed{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.4rem .2rem .6rem;font-size:.85rem}
+.detail .ed select,.detail .ed input{font:inherit;padding:.3rem .4rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+.detail .ed button.pri{background:var(--vb);color:#fff;border-color:var(--vb)}
+.game .t.moved{color:var(--fin);font-weight:700}
 .detail .tm{font-variant-numeric:tabular-nums;font-weight:700}
 .detail .rs{font-variant-numeric:tabular-nums;color:var(--muted);text-align:right}
 .tl-legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.75rem;color:var(--muted);margin-top:.5rem}
@@ -141,6 +147,7 @@ footer a{color:var(--muted)}
 // ---------- Daten des Tages ----------
 const T0=495, T1=720;
 const pad=n=>String(n).padStart(2,'0');
+const pad2=n=>String(n).padStart(2,'0');
 const fmt=m=>Math.floor(m/60)+':'+pad(m%60);
 const pairs=[[1,2],[3,4],[1,3],[2,4],[1,4],[2,3]];
 const FS=[]; pairs.forEach(([a,b],i)=>['J','M'].forEach((g,k)=>FS.push({id:'f6'+g+a+b,g,a:g+a,b:g+b,start:T0+(i*2+k)*6,end:T0+(i*2+k)*6+6})));
@@ -153,7 +160,7 @@ const DEFAULT=k=>k[0]==='J'?'Jungs Team '+k[1]:k[0]==='M'?'Mädchen Team '+k[1]:
 
 // ---------- Zustand ----------
 let db=null, canWrite=null;
-const store={results:{},names:{}};
+const store={results:{},names:{},moves:{}};
 const nm=k=>(store.names[k]&&store.names[k].name)||DEFAULT(k);
 const done=r=>r&&r.a!=null&&r.b!=null;
 let organizerView=false,unlocked=false,auth=null;
@@ -241,7 +248,9 @@ function fbGame(g){
   }
   const A=nameSpan(g.a,'a'),B=nameSpan(g.b,'b');
   bind(()=>{const r=store.results[g.id];A.classList.toggle('win',done(r)&&r.a>r.b);B.classList.toggle('win',done(r)&&r.b>r.a);});
-  return h('div',{class:'game'},h('span',{class:'t'},fmt(g.start)),A,sc,B);
+  const tsp=h('span',{class:'t'});
+  bind(()=>{const m=store.moves[g.id];tsp.textContent=fmt(m&&typeof m.start==='number'?m.start:g.start);tsp.classList.toggle('moved',!!m);tsp.title=m?'Verlegt nach '+m.hall+' (ursprünglich '+fmt(g.start)+' Uhr)':'';});
+  return h('div',{class:'game'},tsp,A,sc,B);
 }
 function seg(id,keyA,keyB,docId,field,opts){
   // Auswahl Sieg A / Remis / Sieg B
@@ -260,6 +269,9 @@ function vbGame(g){
   const A=nameSpan(g.a),B=nameSpan(g.b);
   bind(()=>{const r=store.results[g.id];A.classList.toggle('win',!!r&&r.w==='a');B.classList.toggle('win',!!r&&r.w==='b');});
   box.append(h('div',{class:'teams'},A,h('span',{class:'sep'},'gegen'),B));
+  const mvn=h('div',{class:'note',style:'color:var(--fin);font-weight:600'});
+  bind(()=>{const m=store.moves[g.id];mvn.textContent=m?'Verlegt: '+m.hall+', '+fmt(m.start)+' Uhr':'';mvn.hidden=!m;});
+  box.append(mvn);
   if(canEditNow())box.append(seg(g.id,g.a,g.b,g.id,'w'));
   else{const res=h('div',{class:'res'});bind(()=>{const r=store.results[g.id];res.textContent=!r||!r.w?'noch offen':r.w==='d'?'Remis':'Sieg '+nm(r.w==='a'?g.a:g.b);});box.append(res);}
   return box;
@@ -282,13 +294,13 @@ function tabOverview(){
   const pct=m=>((m-T0)/(T1-T0)*100).toFixed(3)+'%';
   let selKey=null;const blocks={};
   const SEL={
-    fb6:{t:'Fußball Jg. 6 · Halle 1',f:i=>i.id.startsWith('f6')},
-    fb5:{t:'Fußball Jg. 5 · Halle 2',f:i=>i.id.startsWith('f5')},
-    vb6:{t:'Völkerball Sechser-Feld · Halle 1',f:i=>i.id.startsWith('vb')&&i.hall==='Halle 1'},
-    vb5:{t:'Völkerball Fünfer-Feld · Halle 2',f:i=>i.id.startsWith('vb')&&i.hall==='Halle 2'},
-    finvb:{t:'Völkerball-Finale · Halle 1',f:i=>i.id==='fin_vb'},
-    fin3:{t:'Spiel um Platz 3 · Halle 2',f:i=>i.id==='fin_vb3'},
-    finfb:{t:'Fußball-Finale · Halle 1',f:i=>i.id==='fin_fb'}};
+    fb6:{hall:'Halle 1',t:'Fußball Jg. 6 · Halle 1',f:i=>i.id.startsWith('f6')},
+    fb5:{hall:'Halle 2',t:'Fußball Jg. 5 · Halle 2',f:i=>i.id.startsWith('f5')},
+    vb6:{hall:'Halle 1',t:'Völkerball Sechser-Feld · Halle 1',f:i=>i.id.startsWith('vb')&&i.ohall==='Halle 1'},
+    vb5:{hall:'Halle 2',t:'Völkerball Fünfer-Feld · Halle 2',f:i=>i.id.startsWith('vb')&&i.ohall==='Halle 2'},
+    finvb:{hall:'Halle 1',t:'Völkerball-Finale · Halle 1',f:i=>i.id==='fin_vb'},
+    fin3:{hall:'Halle 2',t:'Spiel um Platz 3 · Halle 2',f:i=>i.id==='fin_vb3'},
+    finfb:{hall:'Halle 1',t:'Fußball-Finale · Halle 1',f:i=>i.id==='fin_fb'}};
   const blk=(s,e,txt,cls,key)=>{
     const el=h('div',{class:'blk '+cls,style:'left:'+pct(s)+';width:calc('+pct(e)+' - '+pct(s)+')'},txt);
     if(key){el.setAttribute('role','button');el.tabIndex=0;el.setAttribute('aria-label',txt+': Details anzeigen');blocks[key]=el;
@@ -315,18 +327,37 @@ function tabOverview(){
     if(!l){el.hidden=true;return;}
     el.hidden=false;el.style.left='calc(5rem + (100% - 5rem) * '+((l.end-T0)/(T1-T0)).toFixed(5)+')';});});
   const detail=h('div',{class:'detail',hidden:true});
+  let editId=null;
+  const toMin=v=>{const m=/^(\d{1,2}):(\d{2})$/.exec(v||'');return m?(+m[1])*60+(+m[2]):null;};
+  function moveEditor(i){
+    const sel=h('select',{'aria-label':'Halle'},h('option',{value:'Halle 1'},'Halle 1 (Sechser)'),h('option',{value:'Halle 2'},'Halle 2 (Fünfer)'));
+    sel.value=i.hall;
+    const tin=h('input',{type:'time',value:pad2(Math.floor(i.start/60))+':'+pad2(i.start%60),'aria-label':'Startzeit'});
+    const msg=h('span',{class:'note'});
+    const ok=h('button',{type:'button',class:'pri',onclick:()=>{const t=toMin(tin.value);
+      if(t==null||t<T0||t>T1-5){msg.textContent='Bitte eine Uhrzeit zwischen 8:15 und 11:55 wählen.';return;}
+      editId=null;put('moves',i.id,{hall:sel.value,start:t});renderDetail();}},'Speichern');
+    const reset=h('button',{type:'button',onclick:()=>{editId=null;put('moves',i.id,null);renderDetail();}},'Zurücksetzen');
+    const no=h('button',{type:'button',onclick:()=>{editId=null;renderDetail();}},'Abbrechen');
+    return h('div',{class:'ed'},h('span',{},'Verlegen nach'),sel,h('span',{},'um'),tin,h('span',{},'Uhr'),ok,i.moved?reset:null,no,msg);
+  }
   function renderDetail(){
     if(!selKey){detail.hidden=true;detail.replaceChildren();return;}
-    const sel=SEL[selKey];const items=allItems().filter(sel.f);const l=lastItem(items.length?items[0].hall:null);
+    const sel=SEL[selKey];const items=allItems().filter(sel.f);const l=lastItem(sel.hall);
     detail.hidden=false;
-    detail.replaceChildren(h('h3',{},sel.t),
-      h('div',{class:'note'},items.length?'Spiele von '+fmt(items[0].start)+' bis '+fmt(items[items.length-1].end)+' Uhr':'Keine Spiele.'),
-      ...items.map(i=>{const r=i.result();return h('div',{class:'drow'+(l&&l.id===i.id?' last':'')},
+    const rows=[];
+    items.forEach(i=>{const r=i.result();
+      const btn=(canEditNow()&&!isDoneIt(i))?h('button',{type:'button',onclick:()=>{editId=editId===i.id?null:i.id;renderDetail();}},'Verlegen'):null;
+      rows.push(h('div',{class:'drow'+(l&&l.id===i.id?' last':'')},
         h('span',{class:'tm'},fmt(i.start)),
-        h('span',{},i.teams()),
-        h('span',{class:'rs'},r||'offen'));}));
+        h('span',{},i.teams(),i.moved?h('span',{class:'mv',title:'Ursprünglich '+i.ohall+', '+fmt(i.ostart)+' Uhr'},'verlegt: '+i.hall+', '+fmt(i.start)):null),
+        h('span',{class:'rs'},r||'offen',btn)));
+      if(editId===i.id)rows.push(moveEditor(i));});
+    detail.replaceChildren(h('h3',{},sel.t),
+      h('div',{class:'note'},items.length?'Spiele von '+fmt(items[0].start)+' bis '+fmt(items[items.length-1].end)+' Uhr'+(items.some(x=>x.moved)?' (inklusive verlegter Spiele)':''):'Keine Spiele.'),
+      ...rows);
   }
-  bind(()=>{if(selKey)renderDetail();});
+  bind(()=>{if(selKey&&!editId)renderDetail();});
   sec.append(h('div',{class:'card',style:'margin-bottom:1rem'},h('h2',{},'Tagesablauf'),h('div',{class:'scroll'},tl),
     h('div',{class:'tl-legend'},'Tipp: Auf einen farbigen Block tippen, dann siehst du alle Spiele mit Uhrzeit.',h('span',{},'Blau gestrichelt: Stand der eingetragenen Ergebnisse, je Halle einzeln'),h('span',{},'Orange: aktuelle Uhrzeit')),
     detail,
@@ -349,14 +380,14 @@ function tabOverview(){
 function nextBar(){
   // Als Nächstes / Bereit machen: richtet sich nach dem zuletzt eingetragenen Ergebnis je Halle
   const nowBox=h('div',{class:'card fin',style:'margin-bottom:1.2rem'});
-  const items=allItems();
   const isDone=i=>{const r=store.results[i.id];return !!r&&(i.kind==='w'?!!r.w:done(r));};
   const renderNext=()=>{
+    const items=allItems();
     const cols=['Halle 1','Halle 2'].map(hall=>{
       const seq=items.filter(i=>i.hall===hall);
       let last=null;seq.forEach(i=>{if(isDone(i)&&(!last||(store.results[i.id].ts||0)>=(store.results[last.id].ts||0)))last=i;});
-      const up=seq.slice(last?seq.indexOf(last)+1:0).filter(i=>!isDone(i));
-      const line=i=>h('div',{},h('div',{class:'big'},i.teams()),h('div',{class:'note'},i.label+' · geplant '+fmt(i.start)+' Uhr'));
+      const up=seq.filter((i,ix)=>!isDone(i)&&(!last||ix>seq.indexOf(last)||i.moved));
+      const line=i=>h('div',{},h('div',{class:'big'},i.teams()),h('div',{class:'note'},i.label+' · geplant '+fmt(i.start)+' Uhr'+(i.moved?' · verlegt (ursprünglich '+i.ohall+', '+fmt(i.ostart)+')':'')));
       return h('div',{},h('h3',{},hall+(hall==='Halle 1'?' · Sechser':' · Fünfer')),
         up[0]?h('div',{class:'nx'},h('div',{class:'fl'},'Als Nächstes'),line(up[0])):h('div',{class:'note'},'Alle Spiele in dieser Halle sind eingetragen.'),
         up[1]?h('div',{class:'nx rd'},h('div',{class:'fl'},'Bitte bereit machen'),line(up[1])):null,
@@ -376,6 +407,8 @@ function allItems(){
   out.push({id:'fin_vb',kind:'w',start:685,end:695,hall:'Halle 1',label:'Völkerball-Finale',teams:()=>{const f=finals(c());return f.vbA+' – '+f.vbB;},result:()=>{const f=finals(c());return f.vbWinner?'Sieg '+f.vbWinner:'';}});
   out.push({id:'fin_vb3',kind:'w',start:685,end:695,hall:'Halle 2',label:'Spiel um Platz 3',teams:()=>{const f=finals(c());return f.v3A+' – '+f.v3B;},result:()=>{const f=finals(c());return f.v3Winner?'Sieg '+f.v3Winner:'';}});
   out.push({id:'fin_fb',kind:'fb',start:700,end:718,hall:'Halle 1',label:'Fußball-Finale',teams:()=>{const f=finals(c());return f.fbA+' – '+f.fbB;},result:()=>{const r=store.results.fin_fb;return done(r)?r.a+' : '+r.b:'';}});
+  out.forEach(i=>{i.ohall=i.hall;i.ostart=i.start;const m=store.moves[i.id];
+    if(m&&m.hall&&typeof m.start==='number'){const d=i.end-i.start;i.hall=m.hall;i.start=m.start;i.end=m.start+d;i.moved=true;}});
   return out.sort((x,y)=>x.start-y.start);
 }
 function finals(c){
@@ -500,14 +533,14 @@ async function resetAll(){
   if(!canEditNow())return;
   if(!confirm('Wirklich ALLE eingetragenen Ergebnisse löschen? Das betrifft Fußball, Völkerball und die Finals.'))return;
   if(!confirm('Letzte Rückfrage: Alle Ergebnisse sind danach unwiderruflich weg. Jetzt endgültig löschen?'))return;
-  store.results={};refresh();
-  try{ if(db)await db.ref('results').remove(); showBanner('Alle Ergebnisse wurden gelöscht.'); }
+  store.results={};store.moves={};refresh();
+  try{ if(db){await db.ref('results').remove();await db.ref('moves').remove();} showBanner('Alle Ergebnisse wurden gelöscht.'); }
   catch(e){ showBanner('Löschen nicht möglich: '+((e&&e.message)||'Fehler')); }
 }
 function resetCard(){
   return h('div',{class:'card',style:'margin-top:1rem;border-color:#c0392b'},
     h('h2',{},'Alles zurücksetzen'),
-    h('p',{style:'margin:.3rem 0 .8rem'},'Löscht alle eingetragenen Ergebnisse. Die Teamnamen bleiben erhalten. Du wirst zweimal gefragt.'),
+    h('p',{style:'margin:.3rem 0 .8rem'},'Löscht alle eingetragenen Ergebnisse und Verlegungen. Die Teamnamen bleiben erhalten. Du wirst zweimal gefragt.'),
     h('button',{type:'button',style:'background:#c0392b;color:#fff;border:0;border-radius:8px;padding:.6rem 1rem;font:inherit;cursor:pointer',onclick:resetAll},'Alle Ergebnisse löschen'));
 }
 function lockCard(){
@@ -539,7 +572,7 @@ buildAll();
   auth.onAuthStateChanged(u=>{unlocked=!!u;canWrite=u?true:null;buildAll();});
   const timer=setTimeout(()=>setStatus(false,'Verbindung langsam, Stand evtl. nicht aktuell'),10000);
   const onErr=e=>{clearTimeout(timer);setStatus(false,'Keine Verbindung ('+((e&&e.code)||'Fehler')+')');};
-  ['results','names'].forEach(col=>db.ref(col).on('value',snap=>{
+  ['results','names','moves'].forEach(col=>db.ref(col).on('value',snap=>{
     store[col]=snap.val()||{};clearTimeout(timer);setStatus(true,'Live');refresh();},onErr));
 })();
 })();
